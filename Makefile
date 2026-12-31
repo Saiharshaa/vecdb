@@ -1,6 +1,8 @@
 CXX ?= clang++
-CXXFLAGS ?= -O3 -std=c++17 -fPIC -Wall -Wextra -mcpu=native
 UNAME := $(shell uname)
+# ARM compilers take -mcpu=native, x86 compilers take -march=native.
+NATIVE := $(if $(filter arm64 aarch64,$(shell uname -m)),-mcpu=native,-march=native)
+CXXFLAGS ?= -O3 -std=c++17 -fPIC -Wall -Wextra $(NATIVE)
 EXT := $(if $(filter Darwin,$(UNAME)),dylib,so)
 
 all: build/libvecdb.$(EXT)

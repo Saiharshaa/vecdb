@@ -112,6 +112,20 @@ All three repos improved (`train/results_pairs.json` has the split).
 
 The honest reading: the gain carries over to code the model never saw, but on the private codebase it is small. Top 1 rose 5 points for vectors, which is 19 more commits out of 352, and top 5 and top 10 barely moved. Keywords alone (55% top 1) still beat every row here. One training run with one seed, so I would not read much into differences of a point or two. The "as downloaded" row differs slightly from section 2 (41% against 39%) because this test ran the model through PyTorch and section 2 through ONNX.
 
+### 4. Questions from someone who does not know the names
+
+Sections 2 and 3 use commit messages as the questions, and their authors already knew the names in the code. So I ran the test that vector search is meant for. I drew 57 source files at random from the same private codebase (spread across Android, iOS, the backend and the admin site, with tests and generated files left out) and wrote one question for each the way a newcomer would ask it, describing what the code does without using its names. For example: "how do we record how long someone stayed on each screen". The file the question was written from is the only right answer.
+
+| Search | Right file ranked 1st | In top 5 | In top 10 |
+|---|---:|---:|---:|
+| Keywords only | 19% | 60% | 74% |
+| Vectors only, model as downloaded | 21% | 56% | 68% |
+| Both merged, model as downloaded | 30% | 74% | 86% |
+| Vectors only, fine-tuned model | 33% | 70% | 84% |
+| Both merged, fine-tuned model | 42% | 75% | 93% |
+
+The honest reading: the picture flips. Keywords lose their lead once the question stops using the code's own words, merging the two beats either alone, and the fine-tuned model helps far more here than it did on commit messages. The limits are real, though. There are only 57 questions, so one question is nearly 2 points and the top-1 gaps between neighbouring rows are 1 to 7 questions. The questions were written by an AI assistant that had just read the code, and although it avoided the identifiers, some of its wording will have leaked from what it read. And a second file that also answers the question counts as a miss. The questions quote private code, so they are not in this repo; `train/eval_index.py --questions` runs the same test on any question file.
+
 The search tool still uses the downloaded model; the fine-tuned one is not wired in.
 
 

@@ -6,6 +6,7 @@ fresh vecdb index in memory, and runs the commit-history test (apps/eval_commits
 on each. The repo being tested must not be one the model was trained on.
 
   eval_index.py --name my-repo --models BAAI/bge-small-en-v1.5 models/bge-small-code/final
+  eval_index.py --name my-repo --models ... --questions my-questions.jsonl
 """
 import argparse
 import hashlib
@@ -39,6 +40,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--name", required=True)
 ap.add_argument("--models", nargs="+", required=True)
 ap.add_argument("--commits", type=int, default=600)
+ap.add_argument("--questions", help='instead of commits: a file of hand-written questions, one {"q": ..., "files": [...]} per line')
 ap.add_argument("--max-len", type=int, default=256)
 ap.add_argument("--out", help="where to write the numbers (default: next to the index, outside the repo)")
 ap.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
@@ -49,10 +51,13 @@ rows = con.execute("select id, path, body from chunks where alive=1 order by id"
 if [r[0] for r in rows] != list(range(len(rows))):
     sys.exit("this index has retired chunks; run  codesearch.py index <repo> --rebuild  first")
 repo = con.execute("select v from info where k='repo'").fetchone()[0]
-cases = ec.build_cases(con, repo, a.commits)
-print(f"{a.name}: {len(rows)} chunks, {len(cases)} test commits", flush=True)
+if a.questions:
+    cases = [(c["q"], set(c["files"])) for c in map(json.loads, open(a.questions))]
+else:
+    cases = ec.build_cases(con, repo, a.commits)
+print(f"{a.name}: {len(rows)} chunks, {len(cases)} test {'questions' if a.questions else 'commits'}", flush=True)
 texts = [f"{p}\n{b}" for _, p, b in rows]
-out_path = a.out or os.path.join(d, "results_models.json")
+out_path = a.out or os.path.join(d, "results_questions.json" if a.questions else "results_models.json")
 results = json.load(open(out_path)) if os.path.exists(out_path) else {}
 for name in a.models:
     if name in results:
@@ -71,7 +76,8 @@ for name in a.models:
         os.replace(cache + ".tmp.npy", cache)
     idx = Index(vecs.shape[1], "cosine", M=16, ef_construction=200)
     idx.add(vecs)
-    res, _ = ec.score(con, idx, Embedder(m), cases, modes=("vector", "hybrid"))
+    # Keyword search does not depend on the model, so it is scored once, alongside the first one.
+    res, _ = ec.score(con, idx, Embedder(m), cases, modes=("keyword", "vector", "hybrid") if a.questions and not results else ("vector", "hybrid"))
     results[name] = res
     print("\n" + name)
     ec.show(res)

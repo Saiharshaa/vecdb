@@ -80,7 +80,7 @@ For an answer key I used the repo's own history. Each commit pairs a message ("f
 | Vectors only (vecdb) | 39% | 65% | 73% |
 | Both merged | 49% | 74% | 82% |
 
-The honest reading: **on this test, plain keyword search beats vector search**, and merging the two only wins at top 10. Commit messages are written by people who already know the names in the code, which favours keywords. The case vector search is meant for, a question from someone who does not know the names, is not what this test measures, and I have not measured it yet. The embedding model is also a small general-purpose one (`bge-small-en-v1.5`), not one trained on code.
+The honest reading: **on this test, plain keyword search beats vector search**, and merging the two only wins at top 10. Commit messages are written by people who already know the names in the code, which favours keywords. The case vector search is meant for, a question from someone who does not know the names, is not what this test measures. Section 4 measures it, and there the result flips. The embedding model is also a small general-purpose one (`bge-small-en-v1.5`), not one trained on code.
 
 Two practical findings from building it:
 

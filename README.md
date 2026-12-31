@@ -88,6 +88,33 @@ Two practical findings from building it:
 - **Save as you go.** The first version embedded everything and saved at the end, so stopping it lost everything. It now saves every 1,500 chunks and a rerun only re-reads files whose contents changed.
 
 
+### 3. Does training the embedding model on code help?
+
+The search above uses a small general-purpose model. I fine-tuned it on 30,426 pairs of commit message and changed code from 11 open-source app repos (Swift, Kotlin, TypeScript): 950 steps, batch of 32, about 40 minutes on a laptop GPU. Each step teaches the model to pick the right code for a message out of the other 31 in the batch. Code is in `train/`.
+
+**Three open-source repos kept out of training** (3,000 commit messages, each searching among 3,000 pieces of code):
+
+| Model | Right code ranked 1st | In top 5 | In top 10 |
+|---|---:|---:|---:|
+| `bge-small-en-v1.5` as downloaded | 18% | 35% | 43% |
+| After fine-tuning | 24% | 46% | 54% |
+
+All three repos improved (`train/results_pairs.json` has the split).
+
+**The private codebase from section 2** (same 352 commits; none of its code was in the training data):
+
+| Model | Search mode | Right file ranked 1st | In top 5 | In top 10 |
+|---|---|---:|---:|---:|
+| As downloaded | Vectors only | 41% | 67% | 74% |
+| After fine-tuning | Vectors only | 46% | 68% | 75% |
+| As downloaded | Both merged | 48% | 75% | 83% |
+| After fine-tuning | Both merged | 52% | 76% | 84% |
+
+The honest reading: the gain carries over to code the model never saw, but on the private codebase it is small. Top 1 rose 5 points for vectors, which is 19 more commits out of 352, and top 5 and top 10 barely moved. Keywords alone (55% top 1) still beat every row here. One training run with one seed, so I would not read much into differences of a point or two. The "as downloaded" row differs slightly from section 2 (41% against 39%) because this test ran the model through PyTorch and section 2 through ONNX.
+
+The search tool still uses the downloaded model; the fine-tuned one is not wired in.
+
+
 ## How the engine works
 
 **The graph (HNSW).** Checking every stored vector is exact but slow. HNSW instead links each vector to a handful of its near neighbours and searches by walking: start somewhere, keep stepping to whichever linked vector is closer to the query, stop when no step improves. A few sparse upper layers act as express lanes so the walk starts near the right area. One setting, `ef`, trades speed for accuracy: it is how many candidates the walk keeps in play.
@@ -127,6 +154,8 @@ curl -L -o data/sift-128-euclidean.hdf5 http://ann-benchmarks.com/sift-128-eucli
 .venv/bin/python apps/codesearch.py ask "where is the login token refreshed?"
 .venv/bin/python apps/eval_commits.py --name some-repo
 ```
+
+`apps/hermes-plugin/` is a small plugin for the [Hermes](https://github.com/NousResearch/hermes-agent) chat agent: sending `code: where is the login token refreshed` from a phone runs the search on the server and replies with the files, without passing the code through a chat model.
 
 ```python
 from vecdb import Index

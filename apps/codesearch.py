@@ -15,6 +15,7 @@ Nothing leaves the machine: the model runs locally and the index lives in ~/.vec
 """
 import argparse
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -261,15 +262,21 @@ def cmd_ask(a):
     t_search = time.time() - t
     # Several chunks of one file often rank together; show each file once, best chunk first.
     shown = set()
+    found = []
     for cid, score in hits:
         path, l0, l1, body = con.execute("select path, l0, l1, body from chunks where id=?", (cid,)).fetchone()
         if not a.all and (path in shown or len(shown) >= a.k):
             continue
         shown.add(path)
-        print(f"\n{os.path.join(repo, path)}:{l0}  (lines {l0}-{l1})")
         lines = [ln for ln in body.split("\n") if ln.strip()][: a.lines]
-        for ln in lines:
-            print("    " + ln[:150])
+        found.append({"path": path, "from": l0, "to": l1, "lines": [ln[:150] for ln in lines]})
+        if not a.json:
+            print(f"\n{os.path.join(repo, path)}:{l0}  (lines {l0}-{l1})")
+            for ln in lines:
+                print("    " + ln[:150])
+    if a.json:  # for other programs (the chat plugin); paths are relative to the repo
+        print(json.dumps({"hits": found, "chunks": len(idx), "ms": round(t_search * 1000)}))
+        return
     print(f"\n{len(idx)} chunks searched in {t_search * 1000:.0f} ms (model load {t_model:.1f} s)")
 
 
@@ -289,6 +296,7 @@ def main():
     p.add_argument("--mode", choices=["hybrid", "vector", "keyword"], default="hybrid")
     p.add_argument("--lines", type=int, default=6, help="lines of each result to show")
     p.add_argument("--all", action="store_true", help="show every matching chunk, not one per file")
+    p.add_argument("--json", action="store_true", help="print the results as JSON")
     p.set_defaults(fn=cmd_ask)
     a = ap.parse_args()
     a.fn(a)

@@ -1,0 +1,6 @@
+name: ask-code
+version: 1.0.0
+description: "code: <question> searches an indexed code repo with codeask and replies with the matching files."
+author: "Sai"
+provides_hooks:
+  - pre_gateway_dispatch

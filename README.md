@@ -51,6 +51,23 @@ What this says, and what it does not:
 
 Raw numbers: `bench/results.json`.
 
+**The same test on a Linux server went the other way.** 4-core AMD EPYC cloud VM, first 300,000 vectors, 4 build threads, best of 3:
+
+| ef | vecdb recall | vecdb queries/s | hnswlib recall | hnswlib queries/s | FAISS recall | FAISS queries/s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 0.742 | 8,785 | 0.734 | 14,156 | 0.738 | 14,052 |
+| 40 | 0.945 | 4,575 | 0.945 | 5,720 | 0.946 | 5,782 |
+| 160 | 0.997 | 1,425 | 0.995 | 1,862 | 0.997 | 1,911 |
+| 640 | 0.9998 | 475 | 0.997 | 563 | 0.9998 | 595 |
+
+Here vecdb is the slowest of the three: about 0.6 times their speed at ef 10 and 0.8 times from ef 80 up. Build times are level (53 to 55 s). What I know about why:
+
+- The first Linux run used a plain fallback loop for the distance maths, because I had only hand-written the ARM (NEON) version. Adding an AVX2 version gained 8 to 17%, not enough to close the gap.
+- The gap is widest where queries are cheapest (ef 10), which points at fixed cost per call. vecdb is called through Python `ctypes`, the other two through compiled bindings. I have not yet measured that overhead separately, so this is a suspicion, not a finding.
+- So the fair summary across both machines: **accuracy matches the established libraries everywhere; speed is ahead of hnswlib on Apple silicon and behind both on x86.** The Mac numbers alone would have flattered it.
+
+Raw numbers: `bench/results_linux_300k.json`. All 23 tests and both sanitizer runs also pass on Linux (ThreadSanitizer needs `setarch -R ./build/stress_tsan` on recent kernels).
+
 ### 2. Does the code search find the right file? (private codebase)
 
 The index covers 2,437 files (42,547 chunks) of a private iOS, Android and backend codebase. A search takes about 0.1 s once the model is loaded.
@@ -78,7 +95,7 @@ Two practical findings from building it:
 **Design choices**
 
 - **Links and vector stored side by side.** Each bottom-layer node is one fixed-size record: link count, link slots, then the vector. Visiting a node costs one memory fetch instead of two, and the next node's record is prefetched while the current distance is computed.
-- **Hand-written NEON distance loops.** Four accumulators per loop so the CPU can overlap the multiply-adds. A portable fallback is used off ARM.
+- **Hand-written distance loops.** NEON on ARM and AVX2 on x86, with several accumulators per loop so the CPU can overlap the multiply-adds. A portable fallback covers anything else.
 - **No allocation per query.** The two heaps a search needs live in per-thread buffers that are reused.
 - **Parallel build without deadlock.** Each node has a one-byte spinlock. A thread never holds two at once: it writes the new node's links, releases, then updates each neighbour in turn. The level of each node comes from a hash of its id, so it does not depend on thread timing.
 - **Filtered search.** A bitset says which ids may be returned. The walk still passes *through* disallowed nodes, so a narrow filter cannot cut the graph into islands. The code-search tool uses this for "only under `SwiftUI/`" and to hide chunks from files that have since changed.

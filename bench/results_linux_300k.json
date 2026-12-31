@@ -1,0 +1,160 @@
+{
+ "meta": {
+  "dataset": "sift-128-euclidean.hdf5",
+  "n": 300000,
+  "dim": 128,
+  "metric": "euclidean",
+  "M": 16,
+  "ef_construction": 200,
+  "build_threads": 4,
+  "queries": 2000,
+  "machine": "x86_64 x86_64",
+  "versions": {
+   "faiss": "1.16.1",
+   "hnswlib": "?"
+  }
+ },
+ "results": {
+  "vecdb": {
+   "build_s": 53.43,
+   "points": [
+    {
+     "ef": 10,
+     "recall": 0.7419,
+     "qps": 8785,
+     "us_per_query": 113.8
+    },
+    {
+     "ef": 20,
+     "recall": 0.865,
+     "qps": 7141,
+     "us_per_query": 140.0
+    },
+    {
+     "ef": 40,
+     "recall": 0.9451,
+     "qps": 4575,
+     "us_per_query": 218.6
+    },
+    {
+     "ef": 80,
+     "recall": 0.9848,
+     "qps": 2526,
+     "us_per_query": 395.8
+    },
+    {
+     "ef": 160,
+     "recall": 0.9974,
+     "qps": 1425,
+     "us_per_query": 701.7
+    },
+    {
+     "ef": 320,
+     "recall": 0.999,
+     "qps": 871,
+     "us_per_query": 1148.3
+    },
+    {
+     "ef": 640,
+     "recall": 0.9998,
+     "qps": 475,
+     "us_per_query": 2107.4
+    }
+   ]
+  },
+  "hnswlib": {
+   "build_s": 52.84,
+   "points": [
+    {
+     "ef": 10,
+     "recall": 0.7341,
+     "qps": 14156,
+     "us_per_query": 70.6
+    },
+    {
+     "ef": 20,
+     "recall": 0.8644,
+     "qps": 9714,
+     "us_per_query": 102.9
+    },
+    {
+     "ef": 40,
+     "recall": 0.9448,
+     "qps": 5720,
+     "us_per_query": 174.8
+    },
+    {
+     "ef": 80,
+     "recall": 0.9828,
+     "qps": 3259,
+     "us_per_query": 306.8
+    },
+    {
+     "ef": 160,
+     "recall": 0.9948,
+     "qps": 1862,
+     "us_per_query": 537.0
+    },
+    {
+     "ef": 320,
+     "recall": 0.9958,
+     "qps": 1089,
+     "us_per_query": 918.5
+    },
+    {
+     "ef": 640,
+     "recall": 0.9968,
+     "qps": 563,
+     "us_per_query": 1776.2
+    }
+   ]
+  },
+  "faiss": {
+   "build_s": 55.04,
+   "points": [
+    {
+     "ef": 10,
+     "recall": 0.7377,
+     "qps": 14052,
+     "us_per_query": 71.2
+    },
+    {
+     "ef": 20,
+     "recall": 0.8721,
+     "qps": 10639,
+     "us_per_query": 94.0
+    },
+    {
+     "ef": 40,
+     "recall": 0.9464,
+     "qps": 5782,
+     "us_per_query": 172.9
+    },
+    {
+     "ef": 80,
+     "recall": 0.9844,
+     "qps": 3517,
+     "us_per_query": 284.3
+    },
+    {
+     "ef": 160,
+     "recall": 0.9971,
+     "qps": 1911,
+     "us_per_query": 523.4
+    },
+    {
+     "ef": 320,
+     "recall": 0.9992,
+     "qps": 1116,
+     "us_per_query": 895.9
+    },
+    {
+     "ef": 640,
+     "recall": 0.9998,
+     "qps": 595,
+     "us_per_query": 1680.9
+    }
+   ]
+  }
+ }
+}
